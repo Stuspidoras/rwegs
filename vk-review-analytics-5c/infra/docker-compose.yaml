@@ -1,0 +1,45 @@
+﻿services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+
+  pg_init:
+    image: postgres:16
+    depends_on:
+      - postgres
+    environment:
+      PGPASSWORD: app
+    volumes:
+      - ./sql/schema.sql:/schema.sql:ro
+    command: >
+      bash -lc "until pg_isready -h postgres -U app -d app; do sleep 1; done;
+      psql -h postgres -U app -d app -f /schema.sql; echo 'schema applied';"
+
+  auth:
+    build:
+      context: ..
+      dockerfile: auth/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+
+volumes:
+  pgdata:
+  mongodata:
